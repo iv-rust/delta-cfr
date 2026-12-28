@@ -1,0 +1,15 @@
+[package]
+name = "backend-gpu"
+version = "0.1.0"
+edition = "2024"
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+game-core = { path = "../game-core" }
+bytemuck = "1"
+pollster = "1"
+wgpu = "31"
+
+[dev-dependencies]
+backend-cpu = { path = "../backend-cpu" }

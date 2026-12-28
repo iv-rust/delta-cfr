@@ -1,0 +1,97 @@
+use crate::batch::Batch;
+use crate::options::OutputOptions;
+
+//
+//
+//
+//
+// Policy
+
+impl OutputOptions {
+    pub fn policy(&self, scores: &[f32], legal: &[bool]) -> Vec<f32> {
+        match *self {
+            Self::Regret => regret_policy(scores, legal),
+            Self::Softmax { cutoff } => {
+                let mut policy = softmax(scores, legal);
+                let highest = policy.iter().copied().fold(0.0, f32::max);
+                let floor = cutoff.min(highest);
+                policy
+                    .iter_mut()
+                    .filter(|p| **p < floor)
+                    .for_each(|p| *p = 0.0);
+                normalize(&mut policy);
+                policy
+            }
+        }
+    }
+
+    pub fn loss(&self, batch: &Batch, scores: &[f32]) -> f32 {
+        batch.require_targets();
+        let actions = scores.len() / batch.len();
+        let losses = (0..batch.len()).map(|i| {
+            let range = i * actions..(i + 1) * actions;
+            let (scores, targets) = (&scores[range.clone()], &batch.targets[range.clone()]);
+            batch.weights[i] * self.sample_loss(scores, targets, &batch.legal[range])
+        });
+        losses.sum::<f32>() / batch.total_weight()
+    }
+
+    fn sample_loss(&self, scores: &[f32], targets: &[f32], legal: &[bool]) -> f32 {
+        let policy = match self {
+            Self::Regret => vec![],
+            Self::Softmax { .. } => softmax(scores, legal),
+        };
+        let action_loss = |i: usize| match self {
+            Self::Regret => 0.5 * (scores[i] - targets[i]).powi(2),
+            Self::Softmax { .. } => -targets[i] * policy[i].max(f32::MIN_POSITIVE).ln(),
+        };
+        (0..scores.len())
+            .filter(|i| legal[*i])
+            .map(action_loss)
+            .sum()
+    }
+}
+
+pub fn softmax(scores: &[f32], legal: &[bool]) -> Vec<f32> {
+    let legal_scores = scores.iter().zip(legal).filter(|(_, ok)| **ok);
+    let highest = legal_scores.map(|(s, _)| *s).fold(f32::MIN, f32::max);
+    let mut policy: Vec<f32> = scores
+        .iter()
+        .zip(legal)
+        .map(|(s, ok)| if *ok { (s - highest).exp() } else { 0.0 })
+        .collect();
+    normalize(&mut policy);
+    policy
+}
+
+fn regret_policy(scores: &[f32], legal: &[bool]) -> Vec<f32> {
+    let mut policy: Vec<f32> = scores
+        .iter()
+        .zip(legal)
+        .map(|(s, ok)| if *ok { s.max(0.0) } else { 0.0 })
+        .collect();
+    if policy.iter().all(|p| *p == 0.0) {
+        let best = (0..scores.len())
+            .filter(|i| legal[*i])
+            .max_by(|a, b| scores[*a].total_cmp(&scores[*b]))
+            .expect("no legal action");
+        policy[best] = 1.0;
+    }
+    normalize(&mut policy);
+    policy
+}
+
+fn normalize(policy: &mut [f32]) {
+    let total: f32 = policy.iter().sum();
+    policy.iter_mut().for_each(|p| *p /= total);
+}
+
+//
+//
+//
+//
+// Tests
+
+#[cfg(test)]
+#[path = "output_test.rs"]
+mod tests;

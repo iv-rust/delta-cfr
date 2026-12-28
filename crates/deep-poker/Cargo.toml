@@ -1,0 +1,16 @@
+[package]
+name = "deep-poker"
+version = "0.1.0"
+edition = "2024"
+license.workspace = true
+repository.workspace = true
+
+[features]
+default = ["cpu"]
+cpu = ["dep:backend-cpu"]
+gpu = ["dep:backend-gpu"]
+
+[dependencies]
+game-core = { path = "../game-core" }
+backend-cpu = { path = "../backend-cpu", optional = true }
+backend-gpu = { path = "../backend-gpu", optional = true }
