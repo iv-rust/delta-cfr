@@ -8,7 +8,7 @@ pub fn step(&mut self)
 pub fn average_policy(&self) -> Policy<G::Info>
 ```
 
-Exact tabular CFR, used as the reference. One `step` walks the full tree once per player. All iterations count equally in the average. See [cfr.rs](src:crates/deep-poker/src/cfr.rs).
+Exact tabular CFR, used as the reference. One `step` walks the full tree once per player. All iterations count equally in the average. See [cfr.rs](src:crates/delta-cfr/src/cfr.rs).
 
 ## DeepCfr
 
@@ -19,7 +19,7 @@ pub fn strategy_model(&mut self) -> Result<GameModel<W>, ConfigError>
 pub fn average_policy(&mut self) -> Result<Policy<G::Info>, ConfigError>
 ```
 
-`W` picks the backend: `DeepCfr::<_, _, Cpu>::new(...)`. Call `step` at least once before the other two. `strategy_model` trains a new strategy network each time it is called. `average_policy` does that too, then lists every information set, so use it only for small games. See the [Deep CFR note](../notes/crates/deep-poker/src/deep.rs.md).
+`W` picks the backend: `DeepCfr::<_, _, Cpu>::new(...)`. Call `step` at least once before the other two. `strategy_model` trains a new strategy network each time it is called. `average_policy` does that too, then lists every information set, so use it only for small games. See the [Deep CFR note](../notes/crates/delta-cfr/src/deep.rs.md).
 
 `DeepCfrOptions` has two `TrainOptions`. `regret` must use the `Regret` output and `strategy` must use `Softmax`. `traversals` is per player per iteration, and `memory` is the number of examples kept in each of the three memories.
 

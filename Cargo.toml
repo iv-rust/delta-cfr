@@ -7,4 +7,4 @@ opt-level = 3
 
 [workspace.package]
 license = "MIT OR Apache-2.0"
-repository = "https://github.com/iv-rust/deep-poker"
+repository = "https://github.com/iv-rust/delta-cfr"

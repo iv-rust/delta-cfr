@@ -1,15 +1,15 @@
-use deep_poker::cfr::Cfr;
-use deep_poker::core::Hidden;
-use deep_poker::core::encoder::Encoder;
-use deep_poker::core::model::WeightManager;
-use deep_poker::core::options::{
+use delta_cfr::cfr::Cfr;
+use delta_cfr::core::Hidden;
+use delta_cfr::core::encoder::Encoder;
+use delta_cfr::core::model::WeightManager;
+use delta_cfr::core::options::{
     ClusterOptions, ConfigError, DeltaForm, MiddleSizeOptions, OutputOptions, ScheduleOptions,
     TrainOptions,
 };
-use deep_poker::deep::{DeepCfr, DeepCfrOptions};
-use deep_poker::exploit::{expected_value, exploitability};
-use deep_poker::kuhn::{Kuhn, KuhnEncoder};
-use deep_poker::leduc::{Leduc, LeducEncoder};
+use delta_cfr::deep::{DeepCfr, DeepCfrOptions};
+use delta_cfr::exploit::{expected_value, exploitability};
+use delta_cfr::kuhn::{Kuhn, KuhnEncoder};
+use delta_cfr::leduc::{Leduc, LeducEncoder};
 use std::error::Error;
 use std::time::Instant;
 
@@ -126,13 +126,13 @@ where
     fn run_on(&self, backend: &str) -> Result<(), Box<dyn Error>> {
         let result = match backend {
             #[cfg(feature = "cpu")]
-            "cpu" => self.run::<deep_poker::Cpu>(&()),
+            "cpu" => self.run::<delta_cfr::Cpu>(&()),
             #[cfg(feature = "gpu")]
             "gpu" => {
                 let device =
-                    deep_poker::GpuDevice::new().map_err(|error| format!("no GPU: {error:?}"))?;
+                    delta_cfr::GpuDevice::new().map_err(|error| format!("no GPU: {error:?}"))?;
                 println!("running on {}", device.name());
-                self.run::<deep_poker::Gpu>(&device)
+                self.run::<delta_cfr::Gpu>(&device)
             }
             _ => return Err(format!("backend `{backend}` is not enabled\n{USAGE}").into()),
         };

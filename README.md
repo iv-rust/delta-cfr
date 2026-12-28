@@ -1,4 +1,4 @@
-# deep-poker
+# delta-cfr
 
 Deep CFR for two-player poker games in Rust, with CPU and GPU training backends. It includes Kuhn and Leduc poker, exact tabular CFR to compare against, and an exploitability measure.
 
@@ -17,18 +17,18 @@ The arguments are `<kuhn|leduc> [cpu|gpu] [iterations] [seed]`.
 
 ```toml
 [dependencies]
-deep-poker = { git = "https://github.com/iv-rust/deep-poker" }
+delta-cfr = { git = "https://github.com/iv-rust/delta-cfr" }
 ```
 
 | Feature | Default | Adds |
 |---|---|---|
-| `cpu` | yes | `deep_poker::Cpu`, multithreaded with rayon |
-| `gpu` | no | `deep_poker::Gpu`, compute shaders through wgpu |
+| `cpu` | yes | `delta_cfr::Cpu`, multithreaded with rayon |
+| `gpu` | no | `delta_cfr::Gpu`, compute shaders through wgpu |
 
 ```rust
-use deep_poker::cfr::Cfr;
-use deep_poker::exploit::exploitability;
-use deep_poker::kuhn::Kuhn;
+use delta_cfr::cfr::Cfr;
+use delta_cfr::exploit::exploitability;
+use delta_cfr::kuhn::Kuhn;
 
 fn main() {
     let mut cfr = Cfr::new(&Kuhn);
@@ -37,7 +37,7 @@ fn main() {
 }
 ```
 
-To solve your own game with Deep CFR, implement `Game`, `Hidden` and `Encoder` from `deep_poker::core`, then pass it to `deep_poker::deep::DeepCfr`. The [example](crates/deep-poker/examples/poker.rs) shows a full setup, and [kuhn.rs](crates/deep-poker/src/kuhn.rs) is a small game to copy from.
+To solve your own game with Deep CFR, implement `Game`, `Hidden` and `Encoder` from `delta_cfr::core`, then pass it to `delta_cfr::deep::DeepCfr`. The [example](crates/delta-cfr/examples/poker.rs) shows a full setup, and [kuhn.rs](crates/delta-cfr/src/kuhn.rs) is a small game to copy from.
 
 ## The network
 

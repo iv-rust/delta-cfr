@@ -1,9 +1,9 @@
-# deep-poker
+# delta-cfr
 
 Learns to play two-player poker with Deep CFR, using the network from the design diagram. It is compared with exact tabular CFR on Kuhn and Leduc poker, where the distance from perfect play can be measured.
 
 ```flow LR How the crates fit together
-group deep-poker
+group delta-cfr
   games[Kuhn, Leduc\n+ encoders]
   deep[DeepCfr]
   cfr[Cfr]
@@ -69,10 +69,10 @@ Use the CPU for Kuhn and Leduc. The GPU kernels are simple and not tuned.
 
 ## Where to start reading
 
-1. [Example program](src:crates/deep-poker/examples/poker.rs), for how it is used.
+1. [Example program](src:crates/delta-cfr/examples/poker.rs), for how it is used.
 2. [Weight layout](notes/crates/game-core/src/layout.rs.md), which everything else relies on.
 3. [CPU pass](notes/crates/backend-cpu/src/pass.rs.md), the diagram as code.
-4. [Deep CFR](notes/crates/deep-poker/src/deep.rs.md), the training loop.
-5. [GPU backend](notes/crates/backend-gpu/README.md) and [exploitability](notes/crates/deep-poker/src/exploit.rs.md), when you need them.
+4. [Deep CFR](notes/crates/delta-cfr/src/deep.rs.md), the training loop.
+5. [GPU backend](notes/crates/backend-gpu/README.md) and [exploitability](notes/crates/delta-cfr/src/exploit.rs.md), when you need them.
 
 The public surface is in the [API pages](api/index.md).

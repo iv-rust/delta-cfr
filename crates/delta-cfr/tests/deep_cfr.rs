@@ -1,11 +1,11 @@
-use deep_poker::core::layout::Shape;
-use deep_poker::core::model::{GameModel, WeightManager};
-use deep_poker::core::options::{
+use delta_cfr::core::layout::Shape;
+use delta_cfr::core::model::{GameModel, WeightManager};
+use delta_cfr::core::options::{
     ClusterOptions, ConfigError, DeltaForm, OutputOptions, TrainOptions,
 };
-use deep_poker::deep::{DeepCfr, DeepCfrOptions};
-use deep_poker::exploit::{expected_value, exploitability};
-use deep_poker::kuhn::{Kuhn, KuhnEncoder};
+use delta_cfr::deep::{DeepCfr, DeepCfrOptions};
+use delta_cfr::exploit::{expected_value, exploitability};
+use delta_cfr::kuhn::{Kuhn, KuhnEncoder};
 
 //
 //
@@ -59,13 +59,13 @@ fn solves_kuhn<W: WeightManager>(device: &W::Device) {
 #[cfg(feature = "cpu")]
 #[test]
 fn deep_cfr_solves_kuhn_on_the_cpu() {
-    solves_kuhn::<deep_poker::Cpu>(&());
+    solves_kuhn::<delta_cfr::Cpu>(&());
 }
 
 #[cfg(feature = "gpu")]
 #[test]
 fn deep_cfr_solves_kuhn_on_the_gpu() {
-    solves_kuhn::<deep_poker::Gpu>(&deep_poker::GpuDevice::new().unwrap());
+    solves_kuhn::<delta_cfr::Gpu>(&delta_cfr::GpuDevice::new().unwrap());
 }
 
 //
@@ -79,12 +79,12 @@ fn deep_cfr_solves_kuhn_on_the_gpu() {
 fn saved_models_load_back_and_wrong_shapes_are_refused() {
     let options = network(OutputOptions::Regret, 10);
     let shape = Shape::new(&options, &KuhnEncoder).unwrap();
-    let path = std::env::temp_dir().join(format!("deep-poker-{}.bin", std::process::id()));
-    let model = GameModel::<deep_poker::Cpu>::initial(options.clone(), shape.clone(), &()).unwrap();
+    let path = std::env::temp_dir().join(format!("delta-cfr-{}.bin", std::process::id()));
+    let model = GameModel::<delta_cfr::Cpu>::initial(options.clone(), shape.clone(), &()).unwrap();
     model.save_to_file(&path).unwrap();
 
     let load = |shape| {
-        GameModel::<deep_poker::Cpu>::load_from_file(options.clone(), shape, &(), &path)
+        GameModel::<delta_cfr::Cpu>::load_from_file(options.clone(), shape, &(), &path)
             .map(|loaded| loaded.weights())
     };
     let loaded = load(shape.clone());
@@ -102,6 +102,6 @@ fn saved_models_load_back_and_wrong_shapes_are_refused() {
 fn swapped_outputs_are_refused() {
     let mut options = options();
     std::mem::swap(&mut options.regret, &mut options.strategy);
-    let result = DeepCfr::<_, _, deep_poker::Cpu>::new(&Kuhn, &KuhnEncoder, &(), options);
+    let result = DeepCfr::<_, _, delta_cfr::Cpu>::new(&Kuhn, &KuhnEncoder, &(), options);
     assert!(matches!(result.err(), Some(ConfigError::Mismatch(_))));
 }
