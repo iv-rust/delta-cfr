@@ -14,7 +14,7 @@ A backend owns the weights and the optimizer state. `predict` returns raw scores
 
 | Type | Device | Notes |
 |---|---|---|
-| `Cpu` | `()` | multithreaded with rayon, and gives the same result for any thread count |
+| `Cpu` | `()` | multithreaded with rayon, and trains to the same weights for any thread count; uses Apple's Accelerate on macOS |
 | `Gpu` | `GpuDevice::new()?` | wgpu compute shaders; tested on Metal only |
 
 `GpuDevice::new` returns `GpuError` when there is no usable GPU. Later GPU failures, such as a lost device, panic.

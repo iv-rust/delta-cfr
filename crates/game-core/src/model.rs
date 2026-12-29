@@ -1,6 +1,7 @@
 use crate::batch::Batch;
 use crate::layout::{Layout, Shape};
 use crate::options::{ConfigError, TrainOptions};
+use crate::output::softmax;
 use std::path::Path;
 use std::{fs, io};
 
@@ -22,6 +23,18 @@ pub trait WeightManager: Sized {
     fn download(&self) -> Vec<f32>;
     fn predict(&self, batch: &Batch) -> Vec<f32>;
     fn train(&mut self, batch: &Batch, rate: f32);
+}
+
+//
+//
+//
+//
+// Prediction
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct Prediction {
+    pub value: f32,
+    pub policy: Vec<f32>,
 }
 
 //
@@ -107,6 +120,23 @@ impl<W: WeightManager> GameModel<W> {
         self.options
             .output
             .loss(batch, &self.weights.predict(batch))
+    }
+
+    pub fn predictions(&self, batch: &Batch) -> Vec<Prediction> {
+        assert_eq!(self.options.output.value_slots(), 1, "no value output");
+        if batch.is_empty() {
+            return vec![];
+        }
+        let actions = self.shape.actions as usize;
+        let scores = self.weights.predict(batch);
+        scores
+            .chunks_exact(actions)
+            .zip(batch.legal.chunks_exact(actions))
+            .map(|(scores, legal)| Prediction {
+                value: scores[0].tanh(),
+                policy: softmax(&scores[1..], &legal[1..]),
+            })
+            .collect()
     }
 
     pub fn policies(&self, batch: &Batch) -> Vec<Vec<f32>> {

@@ -41,7 +41,7 @@ impl DeepCfrOptions {
         if self.regret.output != OutputOptions::Regret {
             return Err(ConfigError::Mismatch("regret output"));
         }
-        if self.strategy.output == OutputOptions::Regret {
+        if !matches!(self.strategy.output, OutputOptions::Softmax { .. }) {
             return Err(ConfigError::Mismatch("strategy output"));
         }
         Ok(())

@@ -1,7 +1,7 @@
 use crate::math::{activate, add_scaled, dense, dense_back, dense_gradient, slope};
 use game_core::batch::Batch;
 use game_core::layout::{Matrices, Shape};
-use game_core::options::{OutputOptions, TrainOptions};
+use game_core::options::{ActivationOptions, OutputOptions, TrainOptions};
 use game_core::output::softmax;
 use std::ops::Range;
 
@@ -110,7 +110,14 @@ impl<'a> Pass<'a> {
         let mut hidden = vec![0.0; self.samples.len() * block.up.cols];
         dense(net.weights, &block.up, &self.x, &mut hidden);
         let kind = net.options.activation;
-        let mut active: Vec<f32> = hidden.iter().map(|h| activate(kind, *h)).collect();
+        let mut active = match kind {
+            // on its own so that the compiler can vectorize it
+            ActivationOptions::ReLU => hidden.iter().map(|h| h.max(0.0)).collect(),
+            _ => hidden
+                .iter()
+                .map(|h| activate(kind, *h))
+                .collect::<Vec<_>>(),
+        };
         if self.is_last(k) {
             self.multiply(&mut active);
         }
@@ -189,15 +196,23 @@ impl<'a> Pass<'a> {
         for (scores, sample) in scores.chunks_exact(actions).zip(self.samples.clone()) {
             let range = sample * actions..(sample + 1) * actions;
             let (legal, targets) = (&batch.legal[range.clone()], &batch.targets[range]);
-            let predicted = match self.net.options.output {
+            let output = self.net.options.output;
+            let predicted = match output {
                 OutputOptions::Regret => scores.to_vec(),
                 OutputOptions::Softmax { .. } => softmax(scores, legal),
+                OutputOptions::PolicyValue { .. } => output.policy(scores, legal),
             };
             let scale = batch.weights[sample] / total_weight;
+            let start = out.len();
             out.extend((0..actions).map(|a| {
                 let error = scale * (predicted[a] - targets[a]);
                 if legal[a] { error } else { 0.0 }
             }));
+            if let OutputOptions::PolicyValue { value_weight } = output {
+                let value = scores[0].tanh();
+                let slope = 1.0 - value * value;
+                out[start] = scale * value_weight * (value - targets[0]) * slope;
+            }
         }
         out
     }

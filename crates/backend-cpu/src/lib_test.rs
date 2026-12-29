@@ -58,6 +58,14 @@ fn batch<'a>(shape: &'a Shape, examples: &[Example]) -> Batch<'a> {
     batch
 }
 
+fn split_move_targets(batch: &mut Batch) {
+    let legal = batch.legal.chunks_exact(3);
+    for (targets, legal) in batch.targets.chunks_exact_mut(3).zip(legal) {
+        targets[1] = if legal[1] { 0.3 } else { 0.0 };
+        targets[2] = 1.0 - targets[1];
+    }
+}
+
 //
 //
 //
@@ -70,12 +78,16 @@ fn gradient_matches_finite_differences() {
     let shape = shape();
     let weights = shape.initial_weights(7);
     let examples = examples(6);
-    let batch = batch(&shape, &examples);
     for activation in [ReLU, Tanh, Sigmoid, GELU] {
         for output in [
             OutputOptions::Regret,
             OutputOptions::Softmax { cutoff: 0.0 },
+            OutputOptions::PolicyValue { value_weight: 1.7 },
         ] {
+            let mut batch = batch(&shape, &examples);
+            if output.value_slots() == 1 {
+                split_move_targets(&mut batch);
+            }
             let options = options(activation, output);
             let mut cpu = Cpu::upload(&(), &options, &shape, &weights);
             for (w, noise) in cpu.weights[Matrices::new(&shape).out.range()]
@@ -144,5 +156,9 @@ fn chunks_do_not_change_predictions() {
         .iter()
         .flat_map(|e| cpu.predict(&batch(&shape, std::slice::from_ref(e))))
         .collect();
-    assert_eq!(cpu.predict(&all), single);
+    let together = cpu.predict(&all);
+    assert_eq!(together.len(), single.len());
+    // sums may round differently for another number of samples
+    let gaps = together.iter().zip(&single).map(|(a, b)| (a - b).abs());
+    assert!(gaps.fold(0.0, f32::max) < 1e-5);
 }

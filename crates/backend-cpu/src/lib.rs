@@ -1,5 +1,9 @@
+#[cfg(target_os = "macos")]
+mod accelerate;
 mod math;
 mod pass;
+#[cfg(any(test, not(target_os = "macos")))]
+mod portable;
 
 use game_core::batch::Batch;
 use game_core::layout::{Matrices, Shape};

@@ -1,8 +1,10 @@
+#[cfg(target_os = "macos")]
+use crate::accelerate as product;
+#[cfg(not(target_os = "macos"))]
+use crate::portable as product;
 use game_core::layout::Matrix;
 use game_core::options::ActivationOptions;
 use std::f32::consts::FRAC_2_PI;
-
-const LANES: usize = 8;
 
 //
 //
@@ -16,19 +18,6 @@ pub fn add_scaled(out: &mut [f32], scale: f32, values: &[f32]) {
     }
 }
 
-pub fn dot(a: &[f32], b: &[f32]) -> f32 {
-    let mut lanes = [0.0; LANES];
-    let (a_chunks, b_chunks) = (a.chunks_exact(LANES), b.chunks_exact(LANES));
-    let rest = a_chunks.remainder().iter().zip(b_chunks.remainder());
-    let tail: f32 = rest.map(|(x, y)| x * y).sum();
-    for (x, y) in a_chunks.zip(b_chunks) {
-        for i in 0..LANES {
-            lanes[i] += x[i] * y[i];
-        }
-    }
-    lanes.iter().sum::<f32>() + tail
-}
-
 //
 //
 //
@@ -37,33 +26,27 @@ pub fn dot(a: &[f32], b: &[f32]) -> f32 {
 
 pub fn dense(weights: &[f32], matrix: &Matrix, input: &[f32], out: &mut [f32]) {
     let inputs = matrix.rows - 1;
-    let samples = input.chunks_exact(inputs);
-    for (x, y) in samples.zip(out.chunks_exact_mut(matrix.cols)) {
+    for y in out.chunks_exact_mut(matrix.cols) {
         add_scaled(y, 1.0, &weights[matrix.row(inputs)]);
-        for (i, value) in x.iter().enumerate().filter(|(_, v)| **v != 0.0) {
-            add_scaled(y, *value, &weights[matrix.row(i)]);
-        }
     }
+    let weights = &weights[matrix.without_bias()];
+    let sizes = [input.len() / inputs, inputs, matrix.cols];
+    product::forward(sizes, input, weights, out);
 }
 
 pub fn dense_back(weights: &[f32], matrix: &Matrix, d_out: &[f32], d_in: &mut [f32]) {
-    let samples = d_in.chunks_exact_mut(matrix.rows - 1);
-    for (dx, dy) in samples.zip(d_out.chunks_exact(matrix.cols)) {
-        for (i, d) in dx.iter_mut().enumerate() {
-            *d += dot(&weights[matrix.row(i)], dy);
-        }
-    }
+    let inputs = matrix.rows - 1;
+    let sizes = [d_in.len() / inputs, inputs, matrix.cols];
+    product::back(sizes, d_out, &weights[matrix.without_bias()], d_in);
 }
 
 pub fn dense_gradient(grads: &mut [f32], matrix: &Matrix, input: &[f32], d_out: &[f32]) {
     let inputs = matrix.rows - 1;
-    let samples = input.chunks_exact(inputs);
-    for (x, dy) in samples.zip(d_out.chunks_exact(matrix.cols)) {
+    for dy in d_out.chunks_exact(matrix.cols) {
         add_scaled(&mut grads[matrix.row(inputs)], 1.0, dy);
-        for (i, value) in x.iter().enumerate().filter(|(_, v)| **v != 0.0) {
-            add_scaled(&mut grads[matrix.row(i)], *value, dy);
-        }
     }
+    let sizes = [input.len() / inputs, inputs, matrix.cols];
+    product::gradient(sizes, input, d_out, &mut grads[matrix.without_bias()]);
 }
 
 //

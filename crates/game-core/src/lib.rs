@@ -29,6 +29,11 @@ pub trait Game {
     fn turn(&self, state: &Self::State) -> Turn;
     fn legal(&self, state: &Self::State) -> Self::Actions;
     fn act(&self, state: &Self::State, action: Self::Action) -> Self::State;
+
+    // Equal keys mean a repeated position, which search and self-play score as a draw
+    fn repetition_key(&self, _: &Self::State) -> Option<u128> {
+        None
+    }
 }
 
 pub trait Hidden: Game {

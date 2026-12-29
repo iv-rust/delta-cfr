@@ -97,6 +97,7 @@ pub enum MiddleSizeOptions {
 pub enum OutputOptions {
     Regret,
     Softmax { cutoff: f32 },
+    PolicyValue { value_weight: f32 },
 }
 
 impl OutputOptions {
@@ -104,7 +105,14 @@ impl OutputOptions {
         match self {
             Self::Regret => Ok(()),
             Self::Softmax { cutoff } => within("cutoff", *cutoff, 0.0..=0.1),
+            Self::PolicyValue { value_weight } => {
+                within("value_weight", *value_weight, 0.0..=100.0)
+            }
         }
+    }
+
+    pub fn value_slots(&self) -> usize {
+        matches!(self, Self::PolicyValue { .. }) as usize
     }
 }
 

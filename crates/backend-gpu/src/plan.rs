@@ -217,15 +217,20 @@ impl Plan<'_> {
 
     pub fn backward(&mut self) {
         let (matrices, cells) = (self.matrices, self.cells);
-        let softmax = matches!(self.options.output, OutputOptions::Softmax { .. });
+        let (kind, value_weight) = match self.options.output {
+            OutputOptions::Regret => (0, 0.0),
+            OutputOptions::Softmax { .. } => (1, 0.0),
+            OutputOptions::PolicyValue { value_weight } => (2, value_weight),
+        };
         let loss = Params {
             cols: self.shape.actions,
             input: cells.scores,
             output: cells.d_scores,
-            kind: softmax as u32,
+            kind,
             b: self.index.legal,
             c: cells.targets,
             d: cells.weights,
+            e: value_weight.to_bits(),
             ..self.params()
         };
         self.add(Kernel::ScoreGradient, loss, [self.samples.div_ceil(64), 1]);

@@ -128,20 +128,21 @@ fn score_gradient(@builtin(global_invocation_id) id: vec3<u32>) {
         return;
     }
     let start = id.x * p.cols;
-    let softmax = p.kind == 1u;
+    let softmax = p.kind != 0u;
+    let first = select(0u, 1u, p.kind == 2u);
     var highest = -3.4e38;
     var total = 0.0;
-    for (var a = 0u; a < p.cols; a++) {
+    for (var a = first; a < p.cols; a++) {
         if index[p.b + start + a] == 1u {
             highest = max(highest, acts[p.input + start + a]);
         }
     }
-    for (var a = 0u; a < p.cols; a++) {
+    for (var a = first; a < p.cols; a++) {
         if index[p.b + start + a] == 1u {
             total += exp(acts[p.input + start + a] - highest);
         }
     }
-    for (var a = 0u; a < p.cols; a++) {
+    for (var a = first; a < p.cols; a++) {
         var error = 0.0;
         if index[p.b + start + a] == 1u {
             var predicted = acts[p.input + start + a];
@@ -151,6 +152,11 @@ fn score_gradient(@builtin(global_invocation_id) id: vec3<u32>) {
             error = acts[p.d + id.x] * (predicted - acts[p.c + start + a]);
         }
         acts[p.output + start + a] = error;
+    }
+    if p.kind == 2u {
+        let value = tanh(clamp(acts[p.input + start], -20.0, 20.0));
+        let error = (value - acts[p.c + start]) * (1.0 - value * value);
+        acts[p.output + start] = acts[p.d + id.x] * bitcast<f32>(p.e) * error;
     }
 }
 

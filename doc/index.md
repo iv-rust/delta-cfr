@@ -1,11 +1,22 @@
 # delta-cfr
 
-Learns to play two-player poker with Deep CFR, using the network from the design diagram. It is compared with exact tabular CFR on Kuhn and Leduc poker, where the distance from perfect play can be measured. For games too large for that, both training and evaluation can be [limited in depth](api/solvers.md).
+Learns to play two-player games, using the network from the design diagram. There are two ways to train it:
+
+| | Deep CFR | Self-play with search |
+|---|---|---|
+| For | games with hidden cards, such as poker | games where both players see everything, such as checkers |
+| Network learns | regrets, then the average strategy | who is winning, and which moves to try |
+| When playing | uses the strategy network directly | searches ahead, guided by the network |
+| Code | [`DeepCfr`](notes/crates/delta-cfr/src/deep.rs.md) | [`SelfPlay`](notes/crates/delta-cfr/src/self_play.rs.md), [search](notes/crates/delta-cfr/src/search.rs.md) |
+
+On Kuhn and Leduc poker, Deep CFR is compared with exact tabular CFR, because the distance from perfect play can be measured there.
 
 ```flow LR How the crates fit together
 group delta-cfr
-  games[Kuhn, Leduc, Connect4\n+ encoders]
+  games[Kuhn, Leduc\n+ encoders]
+  boards[Checkers, Connect4\n+ encoders]
   deep[DeepCfr]
+  self[SelfPlay + search]
   cfr[Cfr]
   exploit[evaluations]
 end
@@ -17,6 +28,9 @@ cpu[backend-cpu]:::green
 gpu[backend-gpu]:::green
 games ==> deep
 games -> cfr
+boards ==> self
+self ==> model
+self ==> exploit
 deep ==> model
 model -> cpu : feature cpu
 model --> gpu : feature gpu
@@ -25,6 +39,8 @@ gpu -> shape
 deep ==> exploit
 cfr -> exploit
 ```
+
+For everything it can do and why it is built this way, see [capabilities and design choices](design.md).
 
 ## From the diagram to the code
 
@@ -37,9 +53,26 @@ cfr -> exploit
 | Bend | `ActivationOptions::ReLU` |
 | Multiplier Table, `a * mult[id]` | `Matrices::mult`, last block only; `id` is the row used in table 0 |
 
-Two things were added that the diagram does not show: a bias on each multiply, and a final `scores = x * W_out + b` with one score per action.
+Two things were added that the diagram does not show: a bias on each multiply, and a final `scores = x * W_out + b` with one score per action. Self-play adds one more score in front, which predicts who wins.
 
-## Results
+## Checkers results
+
+The network in `networks/checkers-128x4.bin` learned only from its own games, in 51 minutes on an Apple M4 (150 iterations). With a limit of 0.3 seconds a move for each side, 80 games per opponent:
+
+| Opponent | Score | Elo of the opponent |
+|---|---|---|
+| Simple Checkers, 0.3 s | 75% | 609 [534, 681] |
+| GuiNN Checkers, depth 9 | 59% | 674 [626, 741] |
+| GuiNN Checkers, 0.3 s | 31% | 894 [828, 972] |
+
+The network's own rating is **760, with a 95% range of 696 to 835**. The scale starts at Simple Checkers looking one move ahead, which is 0. Random play is about -911. All players are in [strength.png](src:doc/images/strength.png), and every result is in [checkers.tsv](src:doc/results/checkers.tsv).
+
+So it is stronger than Simple Checkers and clearly weaker than GuiNN. Of 40 openings against GuiNN, each played from both sides, it came out ahead in 1 and behind in 25.
+
+> [!WARNING]
+> These ratings only compare these players. They cannot be read as human ratings. GuiNN also ran without its opening book and x86 vector code, so its normal version should be stronger. Both engines sometimes move early: in a 40-move test they used 0.23 of their 0.3 seconds on average, which may help this project a little. How the matches work is in [the example's note](notes/crates/delta-cfr/examples/checkers/README.md).
+
+## Poker results
 
 Exploitability in antes per hand, after 100 iterations. Lower is better, and 0 is perfect play.
 
@@ -59,20 +92,21 @@ Time for one training step on an Apple M4, with 3 blocks and a middle layer twic
 
 | Width | Batch | CPU | GPU |
 |---|---|---|---|
-| 64 | 512 | 1.3 ms | 2.0 ms |
-| 64 | 4096 | 9.1 ms | 16.6 ms |
-| 256 | 512 | 24 ms | 22 ms |
-| 256 | 4096 | 196 ms | 167 ms |
-| 512 | 4096 | 1024 ms | 684 ms |
+| 64 | 512 | 0.45 ms | 2.6 ms |
+| 64 | 4096 | 3.6 ms | 22 ms |
+| 256 | 512 | 6.4 ms | 31 ms |
+| 256 | 4096 | 39 ms | 225 ms |
+| 512 | 4096 | 191 ms | 888 ms |
 
-Use the CPU for Kuhn and Leduc. The GPU kernels are simple and not tuned.
+On this Mac, use the CPU. It uses Apple's Accelerate library, while the GPU kernels are simple and not tuned. On other systems the CPU uses plain loops, which took 1024 ms instead of 191 ms for the last row here, so a GPU may be worth trying there. That has not been measured.
 
 ## Where to start reading
 
 1. [Example program](src:crates/delta-cfr/examples/poker.rs), for how it is used.
 2. [Weight layout](notes/crates/game-core/src/layout.rs.md), which everything else relies on.
 3. [CPU pass](notes/crates/backend-cpu/src/pass.rs.md), the diagram as code.
-4. [Deep CFR](notes/crates/delta-cfr/src/deep.rs.md), the training loop.
-5. [GPU backend](notes/crates/backend-gpu/README.md) and [exploitability](notes/crates/delta-cfr/src/exploit.rs.md), when you need them.
+4. [Search](notes/crates/delta-cfr/src/search.rs.md), then [self-play](notes/crates/delta-cfr/src/self_play.rs.md) and [checkers](notes/crates/delta-cfr/src/checkers.rs.md).
+5. [Deep CFR](notes/crates/delta-cfr/src/deep.rs.md), the training loop for poker.
+6. [GPU backend](notes/crates/backend-gpu/README.md) and [exploitability](notes/crates/delta-cfr/src/exploit.rs.md), when you need them.
 
 The public surface is in the [API pages](api/index.md).

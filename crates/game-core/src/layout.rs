@@ -70,7 +70,7 @@ impl Shape {
             numbers,
             mult_rows,
             blocks: options.layers,
-            actions: encoder.actions() as u32,
+            actions: (options.output.value_slots() + encoder.actions()) as u32,
             width: options.width,
             middle: options.middle_width(),
         };
@@ -181,7 +181,7 @@ impl Matrix {
         start..start + self.cols
     }
 
-    fn without_bias(&self) -> Range<usize> {
+    pub fn without_bias(&self) -> Range<usize> {
         self.start..self.row(self.rows - 1).start
     }
 }

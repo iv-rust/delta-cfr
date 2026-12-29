@@ -52,6 +52,7 @@ fn main() -> Result<(), Box<dyn Error>> {
             &FaceOff {
                 opponent: &random,
                 games: 400,
+                random_moves: 0,
                 seed: 1,
             },
         ),

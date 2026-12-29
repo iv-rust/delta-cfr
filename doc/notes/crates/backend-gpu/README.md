@@ -31,7 +31,7 @@ gpu --> read[read scores] : predict only
 `acts` is one buffer, and `Cells` says where each part starts. `numbers`, `targets` and `weights` come first because the CPU uploads those three in a single write.
 
 > [!INVARIANT]
-> `Params` in plan.rs and `Params` in kernels.wgsl must have the same fields in the same order. The fields `a` to `h` mean something different in each kernel, and floats travel as raw bits. The order of `ENTRY_POINTS` must match the `Kernel` enum, and `kind` numbers follow the order of `ActivationOptions`.
+> `Params` in plan.rs and `Params` in kernels.wgsl must have the same fields in the same order. The fields `a` to `h` mean something different in each kernel, and floats travel as raw bits. The order of `ENTRY_POINTS` must match the `Kernel` enum, and `kind` numbers follow the order of `ActivationOptions`. In `score_gradient`, `kind` is the output type instead: 0 for `Regret`, 1 for `Softmax`, 2 for `PolicyValue`.
 
 ## Table gradients without atomics
 

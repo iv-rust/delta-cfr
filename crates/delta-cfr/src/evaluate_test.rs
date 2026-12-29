@@ -86,6 +86,7 @@ fn face_off_agrees_with_exact_values() {
     let face_off = |opponent| FaceOff {
         opponent,
         games: 40_000,
+        random_moves: 0,
         seed: 1,
     };
     let even = face_off(&solved).score(&Kuhn, &solved);

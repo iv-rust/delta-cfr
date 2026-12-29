@@ -11,10 +11,13 @@ pub trait Game {
     fn turn(&self, state: &Self::State) -> Turn;
     fn legal(&self, state: &Self::State) -> Self::Actions;
     fn act(&self, state: &Self::State, action: Self::Action) -> Self::State;
+    fn repetition_key(&self, state: &Self::State) -> Option<u128> { None }
 }
 ```
 
 A two-player game tree. `turn` says who moves: `Player(0 | 1)`, `Chance`, or `Over(payoffs)`. See [lib.rs](src:crates/game-core/src/lib.rs).
+
+`repetition_key` is optional. Return a value that is equal only for equal positions, and `SelfPlay` and `SearchPlayer` will count a repeated position as a draw. Leave out move counters from the key, or nothing will ever repeat. Without a key, a game such as checkers or chess drifts into endless shuffling. The other solvers ignore it.
 
 > [!INVARIANT]
 > Every solver assumes that payoffs sum to zero, and that a `Chance` state picks **uniformly** from `legal`. The trait does not enforce either. To make an outcome twice as likely, list two distinct actions for it, as Leduc does by dealing suited cards.

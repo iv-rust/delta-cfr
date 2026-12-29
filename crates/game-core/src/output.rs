@@ -22,6 +22,11 @@ impl OutputOptions {
                 normalize(&mut policy);
                 policy
             }
+            Self::PolicyValue { .. } => {
+                let mut policy = vec![0.0];
+                policy.extend(softmax(&scores[1..], &legal[1..]));
+                policy
+            }
         }
     }
 
@@ -40,10 +45,15 @@ impl OutputOptions {
         let policy = match self {
             Self::Regret => vec![],
             Self::Softmax { .. } => softmax(scores, legal),
+            Self::PolicyValue { .. } => self.policy(scores, legal),
         };
+        let cross_entropy = |i: usize| -targets[i] * policy[i].max(f32::MIN_POSITIVE).ln();
         let action_loss = |i: usize| match self {
             Self::Regret => 0.5 * (scores[i] - targets[i]).powi(2),
-            Self::Softmax { .. } => -targets[i] * policy[i].max(f32::MIN_POSITIVE).ln(),
+            Self::PolicyValue { value_weight } if i == 0 => {
+                value_weight * 0.5 * (scores[0].tanh() - targets[0]).powi(2)
+            }
+            _ => cross_entropy(i),
         };
         (0..scores.len())
             .filter(|i| legal[*i])
@@ -53,13 +63,12 @@ impl OutputOptions {
 }
 
 pub fn softmax(scores: &[f32], legal: &[bool]) -> Vec<f32> {
-    let legal_scores = scores.iter().zip(legal).filter(|(_, ok)| **ok);
-    let highest = legal_scores.map(|(s, _)| *s).fold(f32::MIN, f32::max);
-    let mut policy: Vec<f32> = scores
-        .iter()
-        .zip(legal)
-        .map(|(s, ok)| if *ok { (s - highest).exp() } else { 0.0 })
-        .collect();
+    let slots: Vec<usize> = (0..scores.len()).filter(|i| legal[*i]).collect();
+    let highest = slots.iter().map(|i| scores[*i]).fold(f32::MIN, f32::max);
+    let mut policy = vec![0.0; scores.len()];
+    for i in slots {
+        policy[i] = (scores[i] - highest).exp();
+    }
     normalize(&mut policy);
     policy
 }

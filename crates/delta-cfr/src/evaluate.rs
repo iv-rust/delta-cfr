@@ -104,6 +104,7 @@ impl<G: Hidden> Evaluation<G> for Exploitability {
 pub struct FaceOff<'a, G: Hidden> {
     pub opponent: &'a dyn Strategy<G>,
     pub games: u32,
+    pub random_moves: u32,
     pub seed: u64,
 }
 
@@ -114,7 +115,10 @@ impl<G: Hidden> Evaluation<G> for FaceOff<'_, G> {
             let seat = i as usize % 2;
             let mut seats = [self.opponent; 2];
             seats[seat] = strategy;
-            let end = play_out(game, game.root(), seats, u32::MAX, &mut rng);
+            let random = Policy::new();
+            let opening = [&random as &dyn Strategy<G>; 2];
+            let start = play_out(game, game.root(), opening, self.random_moves, &mut rng);
+            let end = play_out(game, start, seats, u32::MAX, &mut rng);
             match game.turn(&end) {
                 Turn::Over(payoffs) => payoffs[seat] as f64,
                 _ => unreachable!("the game has not ended"),

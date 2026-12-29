@@ -14,7 +14,15 @@ gpu = ["dep:backend-gpu"]
 game-core = { path = "../game-core" }
 backend-cpu = { path = "../backend-cpu", optional = true }
 backend-gpu = { path = "../backend-gpu", optional = true }
+rayon = "1"
+
+[dev-dependencies]
+backend-cpu = { path = "../backend-cpu" }
 
 [[example]]
 name = "connect4"
+required-features = ["cpu"]
+
+[[example]]
+name = "checkers"
 required-features = ["cpu"]

@@ -183,6 +183,7 @@ dependencies = [
  "backend-cpu",
  "backend-gpu",
  "game-core",
+ "rayon",
 ]
 
 [[package]]

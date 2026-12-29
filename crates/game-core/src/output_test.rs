@@ -25,3 +25,10 @@ fn cutoff_never_removes_every_action() {
     let policy = SOFTMAX.policy(&[0.0; 20], &[true; 20]);
     assert!(policy.iter().all(|p| (p - 0.05).abs() < 1e-6));
 }
+
+#[test]
+fn the_value_slot_stays_out_of_the_policy() {
+    let output = OutputOptions::PolicyValue { value_weight: 1.0 };
+    let policy = output.policy(&[50.0, 1.0, 1.0, 9.0], &[true, true, true, false]);
+    assert_eq!(policy, [0.0, 0.5, 0.5, 0.0]);
+}

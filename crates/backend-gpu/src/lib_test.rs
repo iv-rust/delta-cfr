@@ -97,6 +97,7 @@ fn gradient_steps_match_the_cpu() {
         for output in [
             OutputOptions::Regret,
             OutputOptions::Softmax { cutoff: 0.0 },
+            OutputOptions::PolicyValue { value_weight: 1.7 },
         ] {
             for (numbers, mult_rows) in [(0, 0), (2, 0), (2, 3)] {
                 let shape = shape(numbers, mult_rows);
