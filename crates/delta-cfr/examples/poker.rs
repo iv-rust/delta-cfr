@@ -72,6 +72,7 @@ impl Settings {
             regret: network(OutputOptions::Regret, self.regret_steps),
             strategy: network(softmax, self.strategy_steps),
             traversals: self.traversals,
+            depth: None,
             memory: 1_000_000,
             seed,
         }

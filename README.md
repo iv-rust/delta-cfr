@@ -1,6 +1,6 @@
 # delta-cfr
 
-Deep CFR for two-player poker games in Rust, with CPU and GPU training backends. It includes Kuhn and Leduc poker, exact tabular CFR to compare against, and an exploitability measure.
+Deep CFR for two-player games in Rust, with CPU and GPU training backends. It includes Kuhn poker, Leduc poker and Connect Four, exact tabular CFR to compare against, and several ways to measure progress.
 
 This is an experimental project, and the API may change.
 
@@ -9,9 +9,10 @@ This is an experimental project, and the API may change.
 ```
 cargo run --release --example poker -- kuhn
 cargo run --release --example poker --features gpu -- leduc gpu 100
+cargo run --release --example connect4
 ```
 
-The arguments are `<kuhn|leduc> [cpu|gpu] [iterations] [seed]`.
+The `poker` arguments are `<kuhn|leduc> [cpu|gpu] [iterations] [seed]`.
 
 ## Use it in a project
 
@@ -39,6 +40,17 @@ fn main() {
 
 To solve your own game with Deep CFR, implement `Game`, `Hidden` and `Encoder` from `delta_cfr::core`, then pass it to `delta_cfr::deep::DeepCfr`. The [example](crates/delta-cfr/examples/poker.rs) shows a full setup, and [kuhn.rs](crates/delta-cfr/src/kuhn.rs) is a small game to copy from.
 
+## Large games
+
+Tabular CFR and exact exploitability cannot handle games like chess or Go. Set `depth: Some(n)` in `DeepCfrOptions` to look only `n` decisions ahead, with a playout or your own leaf value after that. Then choose how to measure progress with `deep.evaluate(...)`:
+
+- `FaceOff`: average result against an opponent
+- `Goals`: how often a goal is reached from given positions
+- `Subgames`: exploitability over the next few moves
+- `Exploitability`: exact, for small games
+
+The [Connect Four example](crates/delta-cfr/examples/connect4.rs) uses the first three.
+
 ## The network
 
 The input is a sum of learned table rows plus a learned matrix times a few numbers that describe the hand. It then goes through residual blocks. In the last block, a multiplier table scales the activations according to the hand's card cluster.
@@ -57,7 +69,8 @@ Tabular CFR is the better choice for games this small. The network design has no
 ## Limits
 
 - Games must have two players, zero-sum payoffs and perfect recall.
-- `exploitability` and `average_policy` walk the whole game tree, so they only suit small games.
+- `Exploitability` and `average_policy` walk the whole game tree, so they only suit small games.
+- Depth-limited training is approximate, and has only been tried on Kuhn and Connect Four.
 - The GPU backend has only been tested on an Apple M4. There it is slower than the CPU below a network width of about 256.
 - Saved models hold only the weights, not the optimizer state.
 

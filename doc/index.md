@@ -1,13 +1,13 @@
 # delta-cfr
 
-Learns to play two-player poker with Deep CFR, using the network from the design diagram. It is compared with exact tabular CFR on Kuhn and Leduc poker, where the distance from perfect play can be measured.
+Learns to play two-player poker with Deep CFR, using the network from the design diagram. It is compared with exact tabular CFR on Kuhn and Leduc poker, where the distance from perfect play can be measured. For games too large for that, both training and evaluation can be [limited in depth](api/solvers.md).
 
 ```flow LR How the crates fit together
 group delta-cfr
-  games[Kuhn, Leduc\n+ encoders]
+  games[Kuhn, Leduc, Connect4\n+ encoders]
   deep[DeepCfr]
   cfr[Cfr]
-  exploit[exploitability]
+  exploit[evaluations]
 end
 group game-core
   model[GameModel]
